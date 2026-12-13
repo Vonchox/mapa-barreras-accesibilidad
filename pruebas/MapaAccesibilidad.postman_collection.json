@@ -1,0 +1,1020 @@
+{
+  "info": {
+    "name": "Campus accesible | Pruebas de la API",
+    "description": "Ejecuta la colección completa y en orden contra la API en modo demo. La ejecución crea reportes sintéticos y conserva su historial. Los tokens y los identificadores de los casos viven solo durante esa ejecución.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8082",
+      "type": "string"
+    },
+    {
+      "key": "usuarioEstudiante",
+      "value": "estudiante",
+      "type": "string"
+    },
+    {
+      "key": "claveEstudiante",
+      "value": "estudiante-demo",
+      "type": "string"
+    },
+    {
+      "key": "usuarioMantenimiento",
+      "value": "mantenimiento",
+      "type": "string"
+    },
+    {
+      "key": "claveMantenimiento",
+      "value": "mantenimiento-demo",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Disponibilidad y autenticación",
+      "item": [
+        {
+          "name": "Comprobar salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La API está lista y comienza una nueva ejecución\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql('ok');",
+                  "    pm.variables.set('corrida', String(Date.now()));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Consultar reportes sin iniciar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La consulta pública devuelve una lista\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "    pm.expect(pm.response.headers.get('X-Trace-Id')).to.match(/^[0-9a-f]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes"
+          }
+        },
+        {
+          "name": "Rechazar registro sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Pide autenticación Bearer\", function () {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zona\": \"laboratorios\",\n  \"categoria\": \"rampa\",\n  \"impacto\": \"dificultad\",\n  \"observacion\": \"Observación sintética creada al ejecutar la colección.\",\n  \"titulo\": \"Sin sesión\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Iniciar sesión como estudiante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve un token para esta ejecución\", function () {",
+                  "    const datos = pm.response.json();",
+                  "    pm.expect(datos.token_type).to.eql('bearer');",
+                  "    pm.expect(datos.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.variables.set('tokenEstudiante', datos.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{usuarioEstudiante}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{claveEstudiante}}",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar perfil de estudiante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Identifica el rol de estudiante\", function () {",
+                  "    pm.expect(pm.response.json().rol).to.eql('estudiante');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/perfil"
+          }
+        },
+        {
+          "name": "Iniciar sesión como mantenimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve un token para esta ejecución\", function () {",
+                  "    const datos = pm.response.json();",
+                  "    pm.expect(datos.token_type).to.eql('bearer');",
+                  "    pm.expect(datos.access_token).to.be.a('string').and.not.empty;",
+                  "    pm.variables.set('tokenMantenimiento', datos.access_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{usuarioMantenimiento}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{claveMantenimiento}}",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar perfil de mantenimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Identifica el rol de mantenimiento\", function () {",
+                  "    pm.expect(pm.response.json().rol).to.eql('mantenimiento');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMantenimiento}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/perfil"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Registro, validación y consulta",
+      "item": [
+        {
+          "name": "Rechazar título corto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Señala el título inválido\", function () {",
+                  "    pm.expect(pm.response.json().detail.some((error) => error.loc.includes('titulo'))).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zona\": \"laboratorios\",\n  \"categoria\": \"rampa\",\n  \"impacto\": \"dificultad\",\n  \"observacion\": \"Observación sintética creada al ejecutar la colección.\",\n  \"titulo\": \"X\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Crear origen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Crea un reporte abierto con una observación\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte.id).to.be.a('number');",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', observaciones: 1, fusionado_en: null });",
+                  "    pm.variables.set('origenId', String(reporte.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zona\": \"laboratorios\",\n  \"categoria\": \"rampa\",\n  \"impacto\": \"bloqueo\",\n  \"observacion\": \"Observación sintética creada al ejecutar la colección.\",\n  \"titulo\": \"Postman · Crear origen {{corrida}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Crear candidato A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Crea un reporte abierto con una observación\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte.id).to.be.a('number');",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', observaciones: 1, fusionado_en: null });",
+                  "    pm.variables.set('destinoAId', String(reporte.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zona\": \"laboratorios\",\n  \"categoria\": \"rampa\",\n  \"impacto\": \"dificultad\",\n  \"observacion\": \"Observación sintética creada al ejecutar la colección.\",\n  \"titulo\": \"Postman · Crear candidato A {{corrida}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Crear candidato B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Crea un reporte abierto con una observación\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte.id).to.be.a('number');",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', observaciones: 1, fusionado_en: null });",
+                  "    pm.variables.set('destinoBId', String(reporte.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zona\": \"laboratorios\",\n  \"categoria\": \"rampa\",\n  \"impacto\": \"dificultad\",\n  \"observacion\": \"Observación sintética creada al ejecutar la colección.\",\n  \"titulo\": \"Postman · Crear candidato B {{corrida}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Crear reporte incompatible",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Crea un reporte abierto con una observación\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte.id).to.be.a('number');",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', observaciones: 1, fusionado_en: null });",
+                  "    pm.variables.set('ajenoId', String(reporte.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zona\": \"bienestar\",\n  \"categoria\": \"ascensor\",\n  \"impacto\": \"dificultad\",\n  \"observacion\": \"Observación sintética creada al ejecutar la colección.\",\n  \"titulo\": \"Postman · Crear reporte incompatible {{corrida}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Filtrar y ordenar el catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Filtra por zona y coloca el bloqueo antes de la dificultad\", function () {",
+                  "    const filas = pm.response.json();",
+                  "    pm.expect(filas.every(({ zona, estado }) => zona === 'laboratorios' && estado === 'abierto')).to.eql(true);",
+                  "    const ids = filas.map((reporte) => String(reporte.id));",
+                  "    pm.expect(ids).to.include.members([pm.variables.get('origenId'), pm.variables.get('destinoAId')]);",
+                  "    pm.expect(ids.indexOf(pm.variables.get('origenId'))).to.be.lessThan(ids.indexOf(pm.variables.get('destinoAId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes?zona=laboratorios&estado=abierto&criterio=prioridad"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Permisos, reversión y concurrencia",
+      "item": [
+        {
+          "name": "Rechazar fusión desde el rol estudiante",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Exige el rol de mantenimiento\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.include('mantenimiento');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenEstudiante}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes/{{origenId}}/fusion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destino_id\": {{destinoAId}},\n  \"motivo\": \"Las observaciones describen la misma barrera del campus.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rechazar fusión de barreras incompatibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el código NO_COINCIDE\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql('NO_COINCIDE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMantenimiento}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes/{{origenId}}/fusion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destino_id\": {{ajenoId}},\n  \"motivo\": \"Las observaciones describen la misma barrera del campus.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Provocar fallo dentro de la transacción",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 500\", function () {",
+                  "    pm.response.to.have.status(500);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el código FALLO_SIMULADO\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql('FALLO_SIMULADO');",
+                  "});",
+                  "pm.test(\"El fallo devuelve un identificador de traza\", function () {",
+                  "    pm.expect(pm.response.headers.get('X-Trace-Id')).to.match(/^[0-9a-f]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMantenimiento}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Demo-Fallar",
+                "value": "true"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes/{{origenId}}/fusion",
+            "description": "El modo demo interrumpe la fusión después de mover las observaciones y antes de confirmar la transacción.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destino_id\": {{destinoAId}},\n  \"motivo\": \"Las observaciones describen la misma barrera del campus.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Comprobar origen después del rollback",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Conserva el estado abierto y su observación original\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', fusionado_en: null, observaciones: 1 });",
+                  "    pm.expect(String(reporte.notas[0].reporte_original)).to.eql(pm.variables.get('origenId'));",
+                  "    pm.expect(reporte.historial.map((evento) => evento.accion)).to.eql(['creado']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{origenId}}"
+          }
+        },
+        {
+          "name": "Comprobar destino después del rollback",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El destino no conserva cambios parciales\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', impacto: 'dificultad', observaciones: 1 });",
+                  "    pm.expect(String(reporte.notas[0].reporte_original)).to.eql(pm.variables.get('destinoAId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{destinoAId}}"
+          }
+        },
+        {
+          "name": "Competir por la misma fusión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Solo una fusión simultánea se confirma', function (done) {",
+                  "    const origen = pm.variables.get('origenId');",
+                  "    const destinos = ['destinoAId', 'destinoBId'].map((clave) => Number(pm.variables.get(clave)));",
+                  "    const baseUrl = pm.variables.get('baseUrl').replace(/\\/$/, '');",
+                  "    const token = pm.variables.get('tokenMantenimiento');",
+                  "    const enviar = (destino) => new Promise((resolve, reject) => {",
+                  "        pm.sendRequest({",
+                  "            url: `${baseUrl}/api/reportes/${origen}/fusion`,",
+                  "            method: 'POST',",
+                  "            header: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },",
+                  "            body: { mode: 'raw', raw: JSON.stringify({",
+                  "                destino_id: destino, motivo: 'Ambos reportes describen el mismo obstáculo.'",
+                  "            }) }",
+                  "        }, (error, respuesta) => {",
+                  "            if (error) reject(error);",
+                  "            else resolve({ destino, respuesta });",
+                  "        });",
+                  "    });",
+                  "    Promise.all(destinos.map(enviar)).then((resultados) => {",
+                  "        const codigos = resultados.map(({ respuesta }) => respuesta.code).sort((a, b) => a - b);",
+                  "        pm.expect(codigos).to.eql([200, 409]);",
+                  "        const ganador = resultados.find(({ respuesta }) => respuesta.code === 200);",
+                  "        const rechazado = resultados.find(({ respuesta }) => respuesta.code === 409);",
+                  "        pm.expect(ganador.respuesta.json().id).to.eql(ganador.destino);",
+                  "        pm.expect(rechazado.respuesta.json().codigo).to.eql('REPORTE_CERRADO');",
+                  "        const traza = ganador.respuesta.headers.get('X-Trace-Id');",
+                  "        pm.expect(traza).to.match(/^[0-9a-f]{32}$/);",
+                  "        pm.variables.set('principalId', String(ganador.destino));",
+                  "        pm.variables.set('rechazadoId', String(rechazado.destino));",
+                  "        console.info(`Reporte principal #${ganador.destino}. Traza: ${traza}`);",
+                  "    }).then(() => done(), done);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{origenId}}",
+            "description": "El script posterior envía dos POST en paralelo con destinos distintos y comprueba el resultado de ambos."
+          }
+        },
+        {
+          "name": "Verificar el vínculo del duplicado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El duplicado apunta al caso principal y sus notas se movieron\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte).to.include({ estado: 'fusionado', observaciones: 0 });",
+                  "    pm.expect(String(reporte.fusionado_en)).to.eql(pm.variables.get('principalId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{origenId}}"
+          }
+        },
+        {
+          "name": "Verificar la evidencia en el caso principal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Conserva las dos observaciones, el impacto máximo y el evento de fusión\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', impacto: 'bloqueo', observaciones: 2 });",
+                  "    pm.expect(reporte.notas.map(({ reporte_original }) => String(reporte_original))).to.have.members([pm.variables.get('origenId'), pm.variables.get('principalId')]);",
+                  "    const evento = reporte.historial.find(({ accion }) => accion === 'fusionado');",
+                  "    pm.expect(evento).to.include({ reporte_id: Number(pm.variables.get('origenId')), destino_id: Number(pm.variables.get('principalId')) });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{principalId}}"
+          }
+        },
+        {
+          "name": "Verificar el destino de la operación rechazada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Permanece abierto con una sola nota y sin evento de fusión\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte).to.include({ estado: 'abierto', observaciones: 1 });",
+                  "    pm.expect(reporte.historial.map(({ accion }) => accion)).to.eql(['creado']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{rechazadoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Resolución y métricas",
+      "item": [
+        {
+          "name": "Resolver el caso principal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El reporte queda resuelto\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql('resuelto');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMantenimiento}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes/{{principalId}}/resolucion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": \"Se verificó que el paso de la rampa vuelve a estar libre.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rechazar una segunda resolución",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el código REPORTE_CERRADO\", function () {",
+                  "    pm.expect(pm.response.json().codigo).to.eql('REPORTE_CERRADO');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMantenimiento}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reportes/{{principalId}}/resolucion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": \"Se verificó que el paso de la rampa vuelve a estar libre.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar el historial final",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El caso conserva las observaciones y registra una resolución\", function () {",
+                  "    const reporte = pm.response.json();",
+                  "    pm.expect(reporte).to.include({ estado: 'resuelto', observaciones: 2 });",
+                  "    const resoluciones = reporte.historial.filter(({ accion }) => accion === 'resuelto');",
+                  "    pm.expect(resoluciones).to.have.lengthOf(1);",
+                  "    pm.expect(resoluciones[0].nota).to.eql(\"Se verificó que el paso de la rampa vuelve a estar libre.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reportes/{{principalId}}"
+          }
+        },
+        {
+          "name": "Consultar métricas Prometheus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Expone solicitudes, duración y fusiones\", function () {",
+                  "    const cuerpo = pm.response.text();",
+                  "    ['mapa_solicitudes_total', 'mapa_respuesta_seconds_bucket', 'mapa_fusiones_total'].forEach((metrica) => pm.expect(cuerpo).to.include(metrica));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/metrics"
+          }
+        }
+      ]
+    }
+  ]
+}

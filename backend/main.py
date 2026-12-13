@@ -9,14 +9,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
 
-from app.autenticacion import Autenticacion, Operador, Usuario
-from app.base_datos import RepositorioReportes
-from app.catalogo import ErrorReporte, FalloSimulado, ORDENES, listar_reportes
-from app.modelos import Criterio, Detalle, Estado, Fusion, NuevoReporte, Perfil, Reporte, Resolucion, Token, Zona
-from app.telemetria import Telemetria, instalar_telemetria
+from backend.autenticacion import Autenticacion, Operador, Usuario
+from backend.base_datos import RepositorioReportes
+from backend.catalogo import ErrorReporte, FalloSimulado, ORDENES, listar_reportes
+from backend.modelos import Criterio, Detalle, Estado, Fusion, NuevoReporte, Perfil, Reporte, Resolucion, Token, Zona
+from backend.telemetria import Telemetria, instalar_telemetria
 
 
-WEB = Path(__file__).with_name("web")
+WEB = Path(__file__).resolve().parent.parent / "frontend"
 IdRuta = Annotated[int, ParametroRuta(gt=0, le=9_223_372_036_854_775_807)]
 
 

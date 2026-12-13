@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa de accesibilidad del campus</title>
+  <meta name="description" content="Consulta y reporta barreras de accesibilidad del campus.">
+  <link rel="stylesheet" href="/estaticos/estilos.css">
+  <script src="/estaticos/app.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#reportes">Saltar a los reportes</a>
+  <header class="encabezado">
+    <div class="contenedor barra">
+      <a class="marca" href="/" aria-label="Campus accesible, inicio"><span class="simbolo" aria-hidden="true"></span>Campus accesible</a>
+      <nav aria-label="Navegación principal" class="navegacion">
+        <a href="#mapa">Plano</a>
+        <a href="#reportes">Reportes</a>
+      </nav>
+      <div class="sesion">
+        <span id="usuario" hidden></span>
+        <button class="boton amarillo" id="sesion" type="button">Iniciar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo">
+      <div class="contenedor portada-contenido">
+        <div class="introduccion">
+          <h1 id="titulo">Mapa de barreras de accesibilidad</h1>
+          <p>Consulta qué obstáculos afectan los recorridos del campus, reporta una barrera y sigue su resolución.</p>
+          <div class="portada-acciones">
+            <button class="boton primario" id="nuevo" type="button"><span aria-hidden="true">+</span> Reportar una barrera</button>
+            <a class="boton contorno" href="#reportes">Ver reportes <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <section id="mapa" class="panel mapa" aria-labelledby="titulo-mapa">
+        <header class="panel-cabecera">
+          <div><h2 id="titulo-mapa">Plano del campus</h2><p>Campus demostrativo</p></div>
+          <span class="norte" aria-label="Norte"><span aria-hidden="true">↑</span> N</span>
+        </header>
+        <div id="plano" class="plano" role="group" aria-label="Filtrar reportes por zona del campus">
+          <button type="button" class="zona zona-biblioteca" data-zona="biblioteca" aria-pressed="false"><span>Biblioteca</span><strong data-cuenta>–</strong></button>
+          <button type="button" class="zona zona-aulas" data-zona="aulas" aria-pressed="false"><span>Edificio de aulas</span><strong data-cuenta>–</strong></button>
+          <button type="button" class="zona zona-laboratorios" data-zona="laboratorios" aria-pressed="false"><span>Laboratorios</span><strong data-cuenta>–</strong></button>
+          <button type="button" class="zona zona-entrada" data-zona="entrada" aria-pressed="false"><span>Entrada principal</span><strong data-cuenta>–</strong></button>
+          <button type="button" class="zona zona-patio" data-zona="patio" aria-pressed="false"><span>Patio central</span><strong data-cuenta>–</strong></button>
+          <button type="button" class="zona zona-bienestar" data-zona="bienestar" aria-pressed="false"><span>Bienestar estudiantil</span><strong data-cuenta>–</strong></button>
+        </div>
+        <footer class="leyenda">
+          <span><i class="punto" aria-hidden="true"></i> Reportes abiertos por zona</span>
+          <a class="enlace" href="#reportes">Ver lista <span aria-hidden="true">↗</span></a>
+        </footer>
+        </section>
+      </div>
+    </section>
+
+    <section id="reportes" class="reportes" aria-labelledby="titulo-reportes" tabindex="-1">
+      <div class="contenedor">
+        <div id="aviso" role="status" aria-live="polite"></div>
+        <header class="reportes-cabecera">
+          <h2 id="titulo-reportes">Reportes del <span>campus</span></h2>
+          <p id="resumen" role="status">Cargando reportes…</p>
+        </header>
+        <div class="filtros">
+          <div class="filtro-zona">
+            <span id="zona-seleccionada">Todas las zonas</span>
+            <button id="todas" class="enlace" type="button" hidden>Quitar filtro de zona</button>
+          </div>
+          <label>Estado<select id="estado"><option value="abierto">Abiertos</option><option value="resuelto">Resueltos</option><option value="fusionado">Fusionados</option><option value="">Todos</option></select></label>
+          <label>Orden<select id="criterio"><option value="prioridad">Por impacto</option><option value="recientes">Más recientes</option></select></label>
+        </div>
+        <ul class="lista" id="lista" aria-label="Resultados" aria-busy="true"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-contenido">
+      <span class="marca"><span class="simbolo" aria-hidden="true"></span>Campus accesible</span>
+      <a href="/docs">Documentación de la API <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+
+  <dialog id="dialogo" aria-labelledby="titulo-dialogo">
+    <div class="dialogo-cabecera"><h2 id="titulo-dialogo"></h2><button type="button" class="cerrar" aria-label="Cerrar ventana">×</button></div>
+    <div id="dialogo-cuerpo"></div>
+  </dialog>
+</body>
+</html>

@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
 
-from app.modelos import Perfil, Token
+from backend.modelos import Perfil, Token
 
 
 bearer = OAuth2PasswordBearer(tokenUrl="token")

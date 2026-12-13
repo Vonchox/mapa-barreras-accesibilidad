@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Protocol
 
-from app.modelos import Criterio, Estado, Reporte, Zona
+from backend.modelos import Criterio, Estado, Reporte, Zona
 
 
 class ErrorReporte(Exception):

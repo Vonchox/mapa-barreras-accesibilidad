@@ -11,7 +11,7 @@ const categorias = {
 const estados = { abierto: "Abierto", resuelto: "Resuelto", fusionado: "Fusionado" };
 const impactos = { bloqueo: "Bloqueo", dificultad: "Dificultad" };
 const acciones = { creado: "Registro", fusionado: "Fusión", resuelto: "Resolución" };
-const estado = { reportes: [], zona: "", token: "", perfil: null, actualizacion: 0 };
+const estado = { reportes: [], zona: "", token: "", perfil: null, actualizacion: 0, cargado: false };
 const $ = (id) => document.getElementById(id);
 const dialogo = $("dialogo");
 const cuerpo = $("dialogo-cuerpo");
@@ -62,6 +62,10 @@ function abrir(titulo, contenido) {
 }
 
 function armarLista() {
+  $("zona-seleccionada").textContent = zonas[estado.zona] || "Todas las zonas";
+  $("todas").hidden = !estado.zona;
+  if (!estado.cargado) return;
+
   const filtro = $("estado").value;
   const reportes = estado.reportes.filter((reporte) =>
     (!estado.zona || reporte.zona === estado.zona) && (!filtro || reporte.estado === filtro));
@@ -79,6 +83,9 @@ function armarLista() {
       elemento("strong", reporte.titulo),
       elemento("span", `#${reporte.id} · ${zonas[reporte.zona]} · ${categorias[reporte.categoria]}`, "meta"),
     );
+    const flecha = elemento("span", "↗", "flecha-reporte");
+    flecha.setAttribute("aria-hidden", "true");
+    tarjeta.append(flecha);
     const fila = elemento("li");
     fila.append(tarjeta);
     return fila;
@@ -103,10 +110,27 @@ function armarLista() {
 
 async function cargarReportes() {
   const actualizacion = ++estado.actualizacion;
-  const reportes = await api(`/api/reportes?criterio=${$("criterio").value}`);
-  if (actualizacion !== estado.actualizacion) return;
-  estado.reportes = reportes;
-  armarLista();
+  $("lista").setAttribute("aria-busy", "true");
+  try {
+    const reportes = await api(`/api/reportes?criterio=${$("criterio").value}`);
+    if (actualizacion !== estado.actualizacion) return;
+    estado.reportes = reportes;
+    estado.cargado = true;
+    armarLista();
+  } finally {
+    if (actualizacion === estado.actualizacion) $("lista").setAttribute("aria-busy", "false");
+  }
+}
+
+async function mostrarResultado(mensaje) {
+  dialogo.close();
+  aviso(mensaje);
+  $("reportes").focus();
+  try {
+    await cargarReportes();
+  } catch (error) {
+    aviso(`${mensaje} No se actualizó la lista. ${error.message}`, true);
+  }
 }
 
 function campo(formulario, nombre, etiqueta, tipo, opciones = {}) {
@@ -192,9 +216,7 @@ function nuevoReporte() {
     const creado = await api("/api/reportes", { method: "POST", datos });
     estado.zona = creado.zona;
     $("estado").value = "abierto";
-    dialogo.close();
-    aviso(`Se registró el reporte #${creado.id}.`);
-    await cargarReportes();
+    await mostrarResultado(`Se registró el reporte #${creado.id}.`);
   });
   abrir("Reportar una barrera", formulario);
 }
@@ -253,9 +275,9 @@ function editarReporte(reporte, destinos) {
   enviar(formulario, fusion ? "Confirmar fusión" : "Confirmar resolución", async (datos) => {
     if (fusion) datos.destino_id = Number(datos.destino_id);
     const actualizado = await api(`/api/reportes/${reporte.id}/${accion}`, { method: "POST", datos });
-    dialogo.close();
-    aviso(fusion ? `Las observaciones se movieron al reporte #${actualizado.id}.` : `Reporte #${actualizado.id} resuelto.`);
-    await cargarReportes();
+    estado.zona = actualizado.zona;
+    $("estado").value = actualizado.estado;
+    await mostrarResultado(fusion ? `Las observaciones se movieron al reporte #${actualizado.id}.` : `Reporte #${actualizado.id} resuelto.`);
   });
   abrir(fusion ? `Fusionar reporte #${reporte.id}` : `Resolver reporte #${reporte.id}`, formulario);
 }

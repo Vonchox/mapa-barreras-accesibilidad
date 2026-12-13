@@ -5,8 +5,8 @@ from pathlib import Path
 
 from opentelemetry.trace import Tracer
 
-from app.catalogo import ErrorReporte, FalloSimulado
-from app.modelos import Detalle, Estado, Evento, Fusion, NuevoReporte, Observacion, Reporte, Zona
+from backend.catalogo import ErrorReporte, FalloSimulado
+from backend.modelos import Detalle, Estado, Evento, Fusion, NuevoReporte, Observacion, Reporte, Zona
 
 
 RESUMEN = """SELECT r.*,
