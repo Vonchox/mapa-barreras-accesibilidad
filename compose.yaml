@@ -1,0 +1,58 @@
+name: mapa-accesibilidad
+
+services:
+  api:
+    build: .
+    environment:
+      MAPA_DEMO: ${MAPA_DEMO:-1}
+      MAPA_DB: /datos/mapa.db
+      MAPA_CLAVE_JWT: ${MAPA_CLAVE_JWT:-}
+      MAPA_CLAVE_ESTUDIANTE: ${MAPA_CLAVE_ESTUDIANTE:-}
+      MAPA_CLAVE_MANTENIMIENTO: ${MAPA_CLAVE_MANTENIMIENTO:-}
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo:4318/v1/traces
+    ports:
+      - "127.0.0.1:${MAPA_PUERTO:-8082}:8000"
+    volumes:
+      - reportes:/datos
+    depends_on:
+      - tempo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./infra/tempo.yaml:/etc/tempo.yaml:ro
+      - trazas:/var/tempo
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./infra/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - metricas:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${MAPA_GRAFANA_CLAVE:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:${MAPA_GRAFANA_PUERTO:-3082}:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - tempo
+
+volumes:
+  reportes:
+  trazas:
+  metricas:
+  grafana:
